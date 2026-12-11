@@ -39,6 +39,9 @@ elseif(APPLE)
 	# macOS: fractal rendering runs on Metal (src/MetalBackend.mm); shaders are
 	# translated at runtime with glslang + SPIRV-Cross. brew install sfml@2 glm eigen glslang spirv-cross
 	list(APPEND CMAKE_PREFIX_PATH /opt/homebrew/opt/sfml@2 /opt/homebrew)
+	# no fused multiply-add: plain IEEE arithmetic like the original MSVC build, so
+	# the physics matches the Rust rewrite bit for bit (tools/physics_trace.cpp)
+	add_compile_options(-ffp-contract=off)
 	find_package(SFML 2.5 COMPONENTS system window graphics audio REQUIRED)
 	find_package(OpenGL REQUIRED)
 	find_package(Eigen3 REQUIRED)
@@ -175,6 +178,16 @@ elseif(UNIX)
 endif()
 
 if(APPLE)
+	# simulation reference for the Rust rewrite, see tools/physics_trace.cpp
+	add_executable(physics_trace tools/physics_trace.cpp)
+	target_link_libraries(physics_trace
+	  MarbleMarcherSources
+	  ${ANTTWEAKBAR_DIR}/lib/libAntTweakBar.a
+	  glslang::glslang glslang::glslang-default-resource-limits glslang::SPIRV
+	  spirv-cross-msl spirv-cross-glsl spirv-cross-core
+	  "-framework Metal" "-framework Foundation" "-framework OpenGL" "-framework AppKit"
+	)
+
 	# headless Metal render check, see tools/render_check.cpp
 	add_executable(render_check tools/render_check.cpp)
 	target_link_libraries(render_check
