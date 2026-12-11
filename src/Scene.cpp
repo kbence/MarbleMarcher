@@ -178,6 +178,7 @@ void Scene::SetCurrentMusic(sf::Music *new_music)
 	{
 		StopMusic();
 		current_music = new_music;
+		if (!current_music) return;
 		current_music->play();
 		current_music->setVolume(SETTINGS.stg.music_volume);
 	}

@@ -39,4 +39,10 @@ add_library(MarbleMarcherSources
   
   SoundSystem.h
   SoundSystem.cpp
+
+  MetalBackend.h
+  $<$<PLATFORM_ID:Darwin>:MetalBackend.mm>
+  MacMouse.h
+  $<$<PLATFORM_ID:Darwin>:MacMouse.mm>
 )
+set_source_files_properties(MetalBackend.mm MacMouse.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")

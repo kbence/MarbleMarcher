@@ -1,3 +1,6 @@
+#ifdef __APPLE__
+#include <MacMouse.h>
+#endif
 #include "Gamemodes.h"
 
 
@@ -856,6 +859,9 @@ void LockMouse(sf::RenderWindow& window) {
 }
 
 void UnlockMouse(sf::RenderWindow& window) {
+#ifdef __APPLE__
+	macmouse::SetLocked(false);
+#endif
 	window.setMouseCursorVisible(true);
 }
 
@@ -874,7 +880,7 @@ void FirstStart(Overlays* overlays)
 	RemoveAllObjects();
 
 	sf::VideoMode fs_size = sf::VideoMode::getDesktopMode();
-	int barPos[2] = { (fs_size.width - 600)/2 , (fs_size.height - 100.f - 200) / 2 };
+	int barPos[2] = { int(fs_size.width - 600)/2 , int((fs_size.height - 100.f - 200) / 2) };
 	TwSetParam(overlays_ptr->flaunch, NULL, "position", TW_PARAM_INT32, 2, barPos); 
 
 	sf::Vector2f wsize = default_size;
@@ -941,6 +947,7 @@ sf::Vector2i getResolution(int i)
 	case 14:
 		return sf::Vector2i(240, 140);
 	}
+	return sf::Vector2i(1280, 720);
 }
 
 
@@ -1093,8 +1100,12 @@ void TW_CALL ApplySettings(void *data)
 
 		//GL settings
 		sf::ContextSettings settings;
+#ifndef __APPLE__
 		settings.majorVersion = 4;
 		settings.minorVersion = 3;
+#endif
+		// on macOS the fractal is rendered with Metal; SFML and AntTweakBar keep
+		// the default legacy GL context they need for drawing
 
 		window->create(screen_size, "Marble Marcher: Community Edition", window_style, settings);
 		window->setVerticalSyncEnabled(SETTINGS.stg.VSYNC);

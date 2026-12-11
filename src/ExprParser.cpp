@@ -275,6 +275,7 @@ int ExprParser::getOperatorPrecedenceLevel(int op)
 		return 5;
 	else if (op == LBRACK)
 		return 6;
+	return 0;
 }
 
 //get operator id from the token

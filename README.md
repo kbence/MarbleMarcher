@@ -1,3 +1,19 @@
+## macOS (Metal)
+
+This fork renders on Metal on macOS, since macOS has no OpenGL 4.3 compute shaders.
+The GLSL compute shaders are unchanged: at startup they are compiled to SPIR-V with
+glslang and translated to Metal Shading Language with SPIRV-Cross
+(`src/Shaders.cpp`, `src/MetalBackend.mm`). Menus and AntTweakBar still draw
+through SFML's legacy OpenGL context.
+
+```bash
+./build_macos_metal.sh
+cd build && ./MarbleMarcher
+```
+
+`build/render_check` renders level 1 through every pipeline config headlessly,
+saves `render_check_*.png` and exits non-zero on a blank or blown-out frame.
+
 # Marble Marcher: Community Edition
 
 ### Version 1.4.0 beta

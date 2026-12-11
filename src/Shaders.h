@@ -1,9 +1,7 @@
 #pragma once
 #include <string>
 
-#if !defined(__gl_h_) && !defined(__GL_H__) && !defined(_GL_H) && !defined(__X_GL_H)
-#include <GL/glew.h>
-#endif
+#include <MetalBackend.h>
 
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -30,10 +28,23 @@ namespace fs = std::filesystem;
 
 bool INIT();
 
+// Compute shader compiled at runtime: GLSL (as written for the original OpenGL
+// renderer) -> SPIR-V (glslang) -> Metal Shading Language (SPIRV-Cross) -> Metal.
+// Loose GLSL uniforms land in one uniform block whose CPU copy lives here.
 class ComputeShader
 {
 public:
-	GLuint ProgramID;
+	struct UniformField
+	{
+		size_t offset;
+		int type;   // spirv_cross::SPIRType::BaseType
+		int vecsize, columns, matrix_stride;
+	};
+
+	gpu::Kernel *kernel = nullptr;
+	std::vector<uint8_t> uniform_data;
+	std::map<std::string, UniformField> uniform_fields;
+	int local_size[3] = { 1, 1, 1 };
 
 	ComputeShader();
 	ComputeShader(const std::string file_path);
@@ -51,8 +62,6 @@ public:
 	void setUniform(std::string name, glm::vec2 X);
 	void setCamera(gl_camera cam);
 
-	GLuint getNativeHandle();
-
 	std::string PreprocessIncludes(const fs::path & filename, int level = 0);
 
 	void SaveErrors(const fs::path & filename, std::string code, std::string errors);
@@ -60,4 +69,7 @@ public:
 	std::string LoadFileText(fs::path path);
 
 	void Delete();
+
+private:
+	void WriteValues(const std::string &name, const double *v, int n);
 };

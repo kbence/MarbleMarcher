@@ -1,5 +1,5 @@
-cmake_minimum_required(VERSION 3.0)
-project(MarbleMarcher)
+cmake_minimum_required(VERSION 3.16)
+project(MarbleMarcher C CXX OBJCXX)
 set(CMAKE_CXX_STANDARD 17)
 set(MM_VERSION 1.4.1)
 if (WIN32)
@@ -35,6 +35,19 @@ if (WIN32)
 
 	find_package(SFML 2.5 COMPONENTS system window graphics audio REQUIRED)
 
+elseif(APPLE)
+	# macOS: fractal rendering runs on Metal (src/MetalBackend.mm); shaders are
+	# translated at runtime with glslang + SPIRV-Cross. brew install sfml@2 glm eigen glslang spirv-cross
+	list(APPEND CMAKE_PREFIX_PATH /opt/homebrew/opt/sfml@2 /opt/homebrew)
+	find_package(SFML 2.5 COMPONENTS system window graphics audio REQUIRED)
+	find_package(OpenGL REQUIRED)
+	find_package(Eigen3 REQUIRED)
+	find_package(glm REQUIRED)
+	find_package(glslang REQUIRED)
+	find_package(spirv_cross_core REQUIRED)
+	find_package(spirv_cross_glsl REQUIRED)
+	find_package(spirv_cross_msl REQUIRED)
+	set(ANTTWEAKBAR_DIR ${CMAKE_SOURCE_DIR}/deps/AntTweakBar)
 elseif(UNIX)	
 	set(SFML_STATIC_LIBRARIES FALSE)
 	find_package(GLEW REQUIRED)
@@ -55,7 +68,11 @@ target_include_directories(MarbleMarcherSources PUBLIC
 )
 
 include_directories(${GLM_INCLUDE_DIR})
-if(WIN32)
+if(APPLE)
+	target_include_directories(MarbleMarcherSources PUBLIC ${ANTTWEAKBAR_DIR}/include)
+	target_link_libraries(MarbleMarcherSources PUBLIC sfml-system sfml-window sfml-graphics sfml-audio glm::glm Eigen3::Eigen)
+	target_compile_definitions(MarbleMarcherSources PUBLIC GL_SILENCE_DEPRECATION)
+elseif(WIN32)
 	target_include_directories(MarbleMarcherSources PUBLIC
 	  ${SFML_INCLUDE_DIR}
 	  ${ANTTWEAKBAR_DIR}/include
@@ -69,7 +86,9 @@ else()
 	)
 endif()
 
-target_compile_definitions(MarbleMarcherSources PRIVATE SFML_STATIC)
+if(NOT APPLE)
+	target_compile_definitions(MarbleMarcherSources PRIVATE SFML_STATIC)
+endif()
 
 if(WIN32)
   add_executable(MarbleMarcher WIN32 src/Main.cpp src/Resource.rc assets/icon.ico)
@@ -100,8 +119,18 @@ if(CMAKE_COMPILER_IS_GNUCC)
   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fpermissive")
 endif()				   
 
-target_compile_definitions(MarbleMarcher PRIVATE SFML_STATIC)
-if(WIN32)
+if(NOT APPLE)
+	target_compile_definitions(MarbleMarcher PRIVATE SFML_STATIC)
+endif()
+if(APPLE)
+	target_link_libraries(MarbleMarcher
+	  MarbleMarcherSources
+	  ${ANTTWEAKBAR_DIR}/lib/libAntTweakBar.a
+	  glslang::glslang glslang::glslang-default-resource-limits glslang::SPIRV
+	  spirv-cross-msl spirv-cross-glsl spirv-cross-core
+	  "-framework Metal" "-framework Foundation" "-framework OpenGL" "-framework AppKit"
+	)
+elseif(WIN32)
 	target_link_libraries(MarbleMarcher
 	  MarbleMarcherSources
 	  ${ATB_LIB}
@@ -143,4 +172,16 @@ elseif(UNIX)
 	SET(CPACK_GENERATOR "DEB")
 	SET(CPACK_DEBIAN_PACKAGE_MAINTAINER "KK") #required
 	INCLUDE(CPack)
+endif()
+
+if(APPLE)
+	# headless Metal render check, see tools/render_check.cpp
+	add_executable(render_check tools/render_check.cpp)
+	target_link_libraries(render_check
+	  MarbleMarcherSources
+	  ${ANTTWEAKBAR_DIR}/lib/libAntTweakBar.a
+	  glslang::glslang glslang::glslang-default-resource-limits glslang::SPIRV
+	  spirv-cross-msl spirv-cross-glsl spirv-cross-core
+	  "-framework Metal" "-framework Foundation" "-framework OpenGL" "-framework AppKit"
+	)
 endif()

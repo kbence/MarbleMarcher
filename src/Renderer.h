@@ -49,7 +49,8 @@ public:
 	std::map<std::string, float> variables;
 
 private:
-	GLuint GenerateTexture(float w, float h);
+	gpu::Tex GenerateTexture(float w, float h, gpu::Format format = gpu::RGBA32F, bool mipmapped = false);
+	void ParseConfig(bool load_shaders);
 	float illumination;
 	std::string config_file;
 	std::string config_folder;
@@ -57,10 +58,12 @@ private:
 	
 	std::vector<std::string> rendering_configurations;
 	std::vector<vec2> global_size;
-	std::vector<GLuint> main_textures;
-	std::vector<std::vector<GLuint>> shader_textures;
-	std::vector<sf::Texture> input_textures;
+	std::vector<gpu::Tex> main_textures;
+	std::vector<std::vector<gpu::Tex>> shader_textures;
+	std::vector<gpu::Tex> input_textures;
 
-	GLuint illumination_texture;
+	gpu::Tex illumination_texture = -1;
+	sf::Texture *output_texture = nullptr; // final stage is copied here after Render()
+	std::vector<uint8_t> output_pixels;
 	ComputeShader weight_shader;
 };

@@ -15,28 +15,25 @@ uniform float gamma_sky;
 uniform float gamma_camera;
 
 //better to use a sampler though
-vec4 interp(layout (rgba32f) image2D text, vec2 coord)
+// metal-port: image2D can't be a function parameter with a format qualifier in
+// Vulkan-style GLSL (glslang), so the image loads happen in a macro and the
+// math lives in plain functions. Same results as before.
+#define IMG4(text, coord) imageLoad(text, ivec2(coord)), imageLoad(text, ivec2(coord)+ivec2(1,0)), imageLoad(text, ivec2(coord)+ivec2(0,1)), imageLoad(text, ivec2(coord)+ivec2(1,1))
+
+vec4 interp_impl(vec4 A1, vec4 A2, vec4 A3, vec4 A4, vec2 coord)
 {
-	ivec2 ci = ivec2(coord)+ivec2(0,0);
 	vec2 d = coord - floor(coord);
-	//d = vec2(0,0);
-	//a fix for gamma ruining the interpolation
-	return (imageLoad(text, ci)*(1-d.x)*(1-d.y) +
-		   imageLoad(text, ci+ivec2(1,0))*d.x*(1-d.y) +
-		   imageLoad(text, ci+ivec2(0,1))*(1-d.x)*d.y +
-		   imageLoad(text, ci+ivec2(1,1))*d.x*d.y);
+	return (A1*(1-d.x)*(1-d.y) +
+		   A2*d.x*(1-d.y) +
+		   A3*(1-d.x)*d.y +
+		   A4*d.x*d.y);
 }
+#define interp(text, coord) interp_impl(IMG4(text, coord), coord)
 
 //2d interpolation that is aware of the 3d positions of our points
-vec4 bilinear_surface(layout (rgba32f) image2D text, float td, float sz, vec2 coord)
+vec4 bilinear_surface_impl(vec4 A1, vec4 A2, vec4 A3, vec4 A4, float td, float sz, vec2 coord)
 {
-	ivec2 ci = ivec2(coord);
 	vec2 d = coord - floor(coord);
-	
-	vec4 A1 = imageLoad(text, ci);
-	vec4 A2 = imageLoad(text, ci+ivec2(1,0));
-	vec4 A3 = imageLoad(text, ci+ivec2(0,1));
-	vec4 A4 = imageLoad(text, ci+ivec2(1,1));
 	
 	float td1 = A1.w;
 	float td2 = A2.w;
@@ -50,8 +47,8 @@ vec4 bilinear_surface(layout (rgba32f) image2D text, float td, float sz, vec2 co
 	
 	//a fix for gamma ruining the interpolation
 	return pow((pow(A1,vec4(1.f/gamma_camera))*w1 + pow(A2,vec4(1.f/gamma_camera))*w2 + pow(A3,vec4(1.f/gamma_camera))*w3 + pow(A4,vec4(1.f/gamma_camera))*w4)/(w1+w2+w3+w4),vec4(gamma_camera));
-
 }
+#define bilinear_surface(text, td, sz, coord) bilinear_surface_impl(IMG4(text, coord), td, sz, coord)
 
 
 ///PBR functions 

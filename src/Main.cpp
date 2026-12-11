@@ -32,6 +32,9 @@
 #include <thread>
 #include <mutex>
 
+#ifdef __APPLE__
+#include <MacMouse.h>
+#endif
 #ifdef _WIN32
 #include <Windows.h>
 #define ERROR_MSG(x) MessageBox(nullptr, TEXT(x), TEXT("ERROR"), MB_OK);
@@ -571,6 +574,9 @@ int main(int argc, char *argv[]) {
 		//Main game update
 		if (game_mode == MAIN_MENU || game_mode == ABOUT || game_mode == LEVELS || game_mode == SCREEN_SAVER || game_mode == CONTROLS) 
 		{
+#ifdef __APPLE__
+			macmouse::SetLocked(false); // menus need a free cursor, whichever path led here
+#endif
 			scene.UpdateCamera();
 		}
 		else if (game_mode == PLAYING || game_mode == CREDITS || game_mode == MIDPOINT || game_mode == LEVEL_EDITOR)
@@ -624,6 +630,9 @@ int main(int argc, char *argv[]) {
 			}
 			else if (overlays.TWBAR_ENABLED && !TOUCH_MODE)
 			{
+#ifdef __APPLE__
+				macmouse::SetLocked(false);
+#endif
 				window.setMouseCursorVisible(true);
 				if (mouse_clicked)
 				{
@@ -632,9 +641,18 @@ int main(int argc, char *argv[]) {
 			}
 			else if(!TOUCH_MODE)
 			{
+#ifdef __APPLE__
+				// recentering the cursor does not work on macOS, see MacMouse.h
+				bool lock = window.hasFocus();
+				window.setMouseCursorVisible(!lock);
+				macmouse::SetLocked(lock);
+				mouse_delta = macmouse::TakeDelta();
+				mouse_wheel += macmouse::TakeZoom();
+#else
 				window.setMouseCursorVisible(false);
 				mouse_delta = mouse_pos - sf::Vector2i(window.getSize().x*0.5, window.getSize().y*0.5);
 				sf::Mouse::setPosition(sf::Vector2i(window.getSize().x*0.5, window.getSize().y*0.5), window);
+#endif
 			}
 
 			float cam_lr = float(-mouse_delta.x) * ms;
